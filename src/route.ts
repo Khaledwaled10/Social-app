@@ -4,6 +4,13 @@ import userRouter  from "./app/user/user.route";
 import postRouter from "./app/post/post.route";
 import commentRouter from "./app/comment/comment.route";
 import followRouter from "./app/follow/follow.route";
+import { createHandler } from "graphql-http/lib/use/express";
+import { GraphQLBoolean, GraphQLID, GraphQLInt, GraphQLObjectType, GraphQLSchema, GraphQLString } from "graphql";
+import { graphQLUserType } from "./app/user/graphQl/user.type";
+import { handler } from "./graphQl";
+import notificationRouter from "./app/notification/notification.route";
+
+
 
 export const router=Router()
 
@@ -18,3 +25,7 @@ router.use("/comment", commentRouter);
 
 
 router.use("/follow", followRouter);
+
+router.use("/notification", notificationRouter);
+
+router.all("/graphql",handler);

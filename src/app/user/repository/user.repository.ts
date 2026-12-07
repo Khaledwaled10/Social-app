@@ -66,4 +66,14 @@ async findProfileById(id: string) {
       "userName gender profilePicturePath bio isPrivate followersCount followingCount createdAt"
     );
   }
+
+
+  async getFCMTokens(id: string): Promise<string[]> {
+  const user = await User.findOne({
+    _id: id,
+    isDeleted: false,
+  }).select("+FCMTokens");
+
+  return user?.FCMTokens ?? [];
+}
 }

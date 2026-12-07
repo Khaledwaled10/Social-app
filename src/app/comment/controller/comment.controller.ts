@@ -47,6 +47,35 @@ export class CommentController {
     }
   };
 
+
+  // Get Single Comment
+getCommentById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const commentId = req.params.commentId;
+
+    if (typeof commentId !== "string") {
+      throw new AppError("Invalid comment ID", 400);
+    }
+
+    const comment = await this.commentService.getCommentById(
+      commentId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Comment retrieved successfully",
+      data: comment,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
   // Get Post Comments
   getPostComments = async (
     req: Request,

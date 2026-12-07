@@ -1,5 +1,6 @@
 
 import { Schema, model, Types, HydratedDocument } from "mongoose";
+import { Iuser } from "../../../common/interface/interface";
 
 export interface IPost {
   content: string;
@@ -7,6 +8,7 @@ export interface IPost {
   commentsCounts: number;
   reactionsCounts: number;
   allowsComments: boolean;
+  user?:Iuser ;
   isDeleted: boolean;
 }
 

@@ -8,12 +8,15 @@ import {
   UpdatePostDto,
   PostQueryDto,
 } from "../dto/post.dto";
+import { UserRepository } from "../../user/repository/user.repository";
 
 @injectable()
 export class PostService {
   constructor(
     @inject(TOKENS.PostRepository)
-    private postRepository: PostRepository
+    private postRepository: PostRepository,
+        @inject(TOKENS.UserRepository)
+    private userRepository: UserRepository
   ) {}
 
   // =========================
@@ -33,7 +36,9 @@ export class PostService {
       userId,
       allowsComments: dto.allowsComments ?? true,
     } as any);
-
+    
+    const user=await this.userRepository.getOne(userId)
+post.user=user
     return post;
   };
 

@@ -28,3 +28,23 @@ export interface IGooglePayload {
   picture?: string;
   email_verified: boolean;
 }
+
+
+
+export enum NotificationType {
+  FOLLOW = "follow",
+  FOLLOW_REQUEST = "follow_request",
+  COMMENT = "comment",
+  REPLY = "reply",
+  LIKE = "like",
+}
+export interface INotification {
+  
+  notification_id: Types.ObjectId;
+  recipient_id: Types.ObjectId;
+  sender_id: Types.ObjectId;
+  type: NotificationType;
+  target_id: Types.ObjectId;
+  is_read: boolean;
+  created_at: Date;
+}

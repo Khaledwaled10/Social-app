@@ -15,12 +15,15 @@ import {
   CommentQueryDto,
 } from "../dto/comment.dto";
 
+import { NotificationService } from "../../notification/service/notification.service";
+import { NotificationType } from "../../../common/interface/interface";
 @injectable()
 export class CommentService {
   constructor(
     @inject(TOKENS.CommentRepository)
     private commentRepository: CommentRepository,
-
+@inject(TOKENS.NotificationService)
+private notificationService: NotificationService,
     @inject(TOKENS.PostRepository)
     private postRepository: PostRepository
   ) {}
@@ -108,8 +111,63 @@ export class CommentService {
       throw new AppError("Post not found", 404);
     }
 
+
+    console.log("Comment author:", userId);
+console.log("Post owner:", post.userId.toString());
+console.log("Should notify:", post.userId.toString() !== userId);
+
+    if (post.userId.toString() !== userId) {
+  try {
+    console.log("Calling createNotification");
+
+const notification = await this.notificationService.createNotification(
+  post.userId.toString(),
+  userId,
+  NotificationType.COMMENT,
+  postId,
+  "New comment",
+  "Someone commented on your post"
+);
+
+console.log("Notification created:", notification);
+
+
+
+
+
+    
+  } catch (error) {
+    console.error("Failed to create comment notification:", error);
+  }
+}
+
+
     return comment;
   };
+
+
+
+
+getCommentById = async (commentId: string) => {
+  this.validateId(commentId, "Invalid comment ID");
+
+  const comment =
+    await this.commentRepository.findById(commentId);
+
+  if (!comment) {
+    throw new AppError("Comment not found", 404);
+  }
+
+  return comment;
+};
+
+
+
+
+
+
+
+
 
   // =========================
   // 2. Get Post Comments
@@ -198,6 +256,23 @@ export class CommentService {
       postId: parentComment.postId,
       parentCommentId: parentComment._id,
     });
+
+
+
+    if (parentComment.userId.toString() !== userId) {
+  try {
+    await this.notificationService.createNotification(
+      parentComment.userId.toString(),
+      userId,
+      NotificationType.REPLY,
+      commentId,
+      "New reply",
+      "Someone replied to your comment"
+    );
+  } catch (error) {
+    console.error("Failed to create reply notification:", error);
+  }
+}
 
     return reply;
   };
@@ -294,65 +369,84 @@ export class CommentService {
   // 6. Delete Comment / Reply
   // =========================
 
-  deleteComment = async (
-    userId: string,
-    commentId: string
-  ) => {
-    this.validateId(userId, "Invalid user ID");
-    this.validateId(commentId, "Invalid comment ID");
+  
 
-    const comment =
-      await this.commentRepository.findById(commentId);
+deleteComment = async (
+  userId: string,
+  commentId: string
+) => {
+  this.validateId(userId, "Invalid user ID");
+  this.validateId(commentId, "Invalid comment ID");
 
-    if (!comment) {
-      throw new AppError("Comment not found", 404);
-    }
+  const comment =
+    await this.commentRepository.findById(commentId);
 
-    if (comment.userId.toString() !== userId) {
-      throw new AppError(
-        "You are not allowed to delete this comment",
-        403
-      );
-    }
+  if (!comment) {
+    throw new AppError("Comment not found", 404);
+  }
 
-    // Main comment: delete it and all its replies
-    if (comment.parentCommentId === null) {
-      const deletedComment =
-        await this.commentRepository.softDeleteById(commentId);
+  const post = await this.postRepository.findById(
+    comment.postId.toString()
+  );
 
-      if (!deletedComment) {
-        throw new AppError("Comment not found", 404);
-      }
+  if (!post) {
+    throw new AppError("Post not found", 404);
+  }
 
-      await this.commentRepository.softDeleteRepliesByParentId(
-        commentId
-      );
+  const isCommentOwner =
+    comment.userId.toString() === userId;
 
-      const updatedPost =
-        await this.postRepository.incrementCommentsCount(
-          comment.postId.toString(),
-          -1
-        );
+  const isPostOwner =
+    post.userId.toString() === userId;
 
-      if (!updatedPost) {
-        throw new AppError("Post not found", 404);
-      }
+  if (!isCommentOwner && !isPostOwner) {
+    throw new AppError(
+      "You are not allowed to delete this comment",
+      403
+    );
+  }
 
-      return {
-        message: "Comment and its replies deleted successfully",
-      };
-    }
-
-    // Reply: delete only this reply
-    const deletedReply =
+  // Main comment: soft-delete it and all its replies
+  if (comment.parentCommentId === null) {
+    const deletedComment =
       await this.commentRepository.softDeleteById(commentId);
 
-    if (!deletedReply) {
+    if (!deletedComment) {
       throw new AppError("Comment not found", 404);
+    }
+
+    await this.commentRepository.softDeleteRepliesByParentId(
+      commentId
+    );
+
+    const updatedPost =
+      await this.postRepository.incrementCommentsCount(
+        comment.postId.toString(),
+        -1
+      );
+
+    if (!updatedPost) {
+      throw new AppError("Post not found", 404);
     }
 
     return {
-      message: "Reply deleted successfully",
+      message: "Comment and its replies deleted successfully",
     };
+  }
+
+  // Reply: soft-delete only the reply
+  const deletedReply =
+    await this.commentRepository.softDeleteById(commentId);
+
+  if (!deletedReply) {
+    throw new AppError("Comment not found", 404);
+  }
+
+  return {
+    message: "Reply deleted successfully",
   };
+};
+
+
+
 }

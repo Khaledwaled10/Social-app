@@ -6,16 +6,22 @@ import { TOKENS } from "../../../common/di/tokens";
 import { AppError } from "../../../pkj/error/appError";
 import { UserRepository } from "../../user/repository/user.repository";
 import { FollowRepository } from "../repository/follow.repository";
-
+import { NotificationService } from "../../notification/service/notification.service";
+import { NotificationType } from "../../../common/interface/interface";
 @injectable()
 export class FollowService {
-  constructor(
-    @inject(TOKENS.FollowRepository)
-    private readonly followRepository: FollowRepository,
+  
 
-    @inject(TOKENS.UserRepository)
-    private readonly userRepository: UserRepository
-  ) {}
+  constructor(
+  @inject(TOKENS.FollowRepository)
+  private readonly followRepository: FollowRepository,
+
+  @inject(TOKENS.UserRepository)
+  private readonly userRepository: UserRepository,
+
+  @inject(TOKENS.NotificationService)
+  private readonly notificationService: NotificationService
+) {}
 
   private validateId(id: string) {
     if (!Types.ObjectId.isValid(id)) {
@@ -33,97 +39,132 @@ export class FollowService {
     return user;
   }
 
-  followUser = async (followerId: string, followingId: string) => {
-    this.validateId(followerId);
-    this.validateId(followingId);
 
-    if (followerId === followingId) {
-      throw new AppError("You cannot follow yourself", 400);
-    }
 
-    const [follower, target] = await Promise.all([
-      this.getActiveUser(followerId),
-      this.getActiveUser(followingId),
-    ]);
+followUser = async (followerId: string, followingId: string) => {
+  this.validateId(followerId);
+  this.validateId(followingId);
 
-    // Check block relationship in both directions.
-const blockExists =
-  await this.followRepository.findBlockBetweenUsers(
-    followerId,
-    followingId
-  );
+  if (followerId === followingId) {
+    throw new AppError("You cannot follow yourself", 400);
+  }
 
-if (blockExists) {
-  throw new AppError(
-    "You cannot follow this user because a block relationship exists",
-    403
-  );
-}
+  const [follower, target] = await Promise.all([
+    this.getActiveUser(followerId),
+    this.getActiveUser(followingId),
+  ]);
 
-    const existingFollow = await this.followRepository.findFollow(
+  // Check block relationship in both directions.
+  const blockExists =
+    await this.followRepository.findBlockBetweenUsers(
       followerId,
       followingId
     );
 
-    if (existingFollow) {
-      throw new AppError("You are already following this user", 409);
+  if (blockExists) {
+    throw new AppError(
+      "You cannot follow this user because a block relationship exists",
+      403
+    );
+  }
+
+  const existingFollow = await this.followRepository.findFollow(
+    followerId,
+    followingId
+  );
+
+  if (existingFollow) {
+    throw new AppError("You are already following this user", 409);
+  }
+
+  // Private account: create a follow request instead.
+  if (target.isPrivate) {
+    const existingRequest = await this.followRepository.findRequest(
+      followerId,
+      followingId
+    );
+
+    if (existingRequest) {
+      throw new AppError("Follow request already sent", 409);
     }
 
-    // Private account: create a follow request instead.
-    if (target.isPrivate) {
-      const existingRequest = await this.followRepository.findRequest(
+    try {
+      await this.followRepository.createRequest(
         followerId,
         followingId
       );
-
-      if (existingRequest) {
-        throw new AppError("Follow request already sent", 409);
-      }
-
-      try {
-        await this.followRepository.createRequest(
-          followerId,
-          followingId
-        );
-      } catch (error: any) {
-        if (error.code === 11000) {
-          throw new AppError("Follow request already sent", 409);
-        }
-        throw error;
-      }
-
-      return {
-        status: "pending",
-        message: "Follow request sent successfully",
-      };
-    }
-
-    // Public account: create the relationship immediately.
-    try {
-      await this.followRepository.createFollow(followerId, followingId);
     } catch (error: any) {
       if (error.code === 11000) {
-        throw new AppError("You are already following this user", 409);
+        throw new AppError("Follow request already sent", 409);
       }
       throw error;
     }
 
-    await Promise.all([
-      this.userRepository.update(
-        { _id: followerId, isDeleted: { $ne: true } },
-        { $inc: { followingCount: 1 } }
-      ),
-      this.userRepository.update(
-        { _id: followingId, isDeleted: { $ne: true } },
-        { $inc: { followersCount: 1 } }
-      ),
-    ]);
+    // Notify the owner of the private account.
+    void this.notificationService
+      .createNotification(
+        followingId, // recipient: صاحب الحساب الخاص
+        followerId,  // sender: اللي بعت الطلب
+        NotificationType.FOLLOW_REQUEST,
+        followerId,  // target
+        "Follow request",
+        "Someone sent you a follow"
+      )
+      .catch((error) =>
+        console.error("Failed to create follow request notification:", error)
+      );
 
     return {
-      status: "following",
-      message: "User followed successfully",
+      status: "pending",
+      message: "Follow request sent successfully",
     };
+  }
+
+  // Public account: create the relationship immediately.
+  try {
+    await this.followRepository.createFollow(followerId, followingId);
+  } catch (error: any) {
+    if (error.code === 11000) {
+      throw new AppError("You are already following this user", 409);
+    }
+    throw error;
+  }
+
+  await Promise.all([
+    this.userRepository.update(
+      { _id: followerId, isDeleted: { $ne: true } },
+      { $inc: { followingCount: 1 } }
+    ),
+    this.userRepository.update(
+      { _id: followingId, isDeleted: { $ne: true } },
+      { $inc: { followersCount: 1 } }
+    ),
+  ]);
+
+  // Notify the owner of the public account.
+  void this.notificationService
+    .createNotification(
+      followingId, // recipient: الشخص اللي اتعمله follow
+      followerId,  // sender: الشخص اللي عمل follow
+      NotificationType.FOLLOW,
+      followerId,  // target
+      "New follower",
+      "Someone started following you"
+    )
+    .catch((error) =>
+      console.error("Failed to create follow notification:", error)
+    );
+
+  return {
+    status: "following",
+    message: "User followed successfully",
   };
+};
+
+
+
+
+
 
   unfollowUser = async (followerId: string, followingId: string) => {
     this.validateId(followerId);
@@ -257,6 +298,18 @@ acceptFollowRequest = async (
 
   try {
     await this.followRepository.createFollow(requesterId, recipientId);
+  
+    void this.notificationService
+  .createNotification(
+    requesterId, // recipient: صاحب الطلب
+    recipientId, // sender: الشخص اللي وافق
+    NotificationType.FOLLOW,
+    recipientId, // target: بروفايل الشخص اللي وافق
+    "Follow request accepted",
+    "Your follow request was accepted"
+  )
+  .catch((error) => console.error("Failed to create follow notification:", error));
+  
   } catch (error: any) {
     if (error.code === 11000) {
       throw new AppError("Follow relationship already exists", 409);

@@ -10,15 +10,21 @@ this.client=initializeApp({
     }
 
 
-    async sendNotfication(to:string,title:string,body:string):Promise<void>{
-     const message={
-        token:to,
-        notification:{
-            title
-        }
-     }  
-     
-     await getMessaging(this.client).send(message)
+    async sendNotfication(
+  to: string,
+  title: string,
+  body: string
+): Promise<void> {
+  const message = {
+    token: to,
+    notification: {
+      title,
+      body,
+    },
+  };
 
-    }
+  await getMessaging(this.client).send(message);
+}
+
+
 }

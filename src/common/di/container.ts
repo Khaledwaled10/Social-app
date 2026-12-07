@@ -30,6 +30,9 @@ import { cacheProvider } from "../cache/init";
 import { s3CloudProvider } from "../cloud/initS3";
 import { mailjetProvider } from "../../pkj/mail/initMailJet";
 import { firebaseProvider } from "../notification/init";
+import { NotificationRepository } from "../../app/notification/repository/notification.repository";
+import { NotificationService } from "../../app/notification/service/notification.service";
+import { NotificationController } from "../../app/notification/controller/notification.controller";
 
 // =========================
 // Services
@@ -40,6 +43,8 @@ container.registerSingleton(TOKENS.PostService, PostService);
 container.registerSingleton(TOKENS.AuthService, AuthService);
 container.registerSingleton(TOKENS.CommentService, CommentService);
 container.registerSingleton(TOKENS.FollowService, FollowService);
+container.registerSingleton(TOKENS.NotificationService, NotificationService);
+
 
 // =========================
 // Controllers
@@ -50,6 +55,10 @@ container.registerSingleton(TOKENS.PostController, PostController);
 container.registerSingleton(TOKENS.AuthController, AuthController);
 container.registerSingleton(TOKENS.CommentController, CommentController);
 container.registerSingleton(TOKENS.FollowController, FollowController);
+container.registerSingleton(
+  TOKENS.NotificationController,
+  NotificationController
+);
 // =========================
 // Repositories
 // =========================
@@ -58,6 +67,10 @@ container.registerSingleton(TOKENS.UserRepository, UserRepository);
 container.registerSingleton(TOKENS.PostRepository, PostRepository);
 container.registerSingleton(TOKENS.CommentRepository, CommentRepository);
 container.registerSingleton(TOKENS.FollowRepository, FollowRepository);
+container.registerSingleton(
+  TOKENS.NotificationRepository,
+  NotificationRepository
+);
 // =========================
 // Providers
 // =========================
