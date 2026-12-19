@@ -368,6 +368,34 @@ removeFollower = async (
 
 
 
+getMutualFollowers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    const users =
+      await this.followService.getMutualFollowers(userId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Mutual followers fetched successfully",
+      data: users,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 
 

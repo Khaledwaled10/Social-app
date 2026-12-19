@@ -173,6 +173,34 @@ async deleteRequestsBetweenUsers(userId1: string, userId2: string) {
 }
 
 
+async findMutualFollowers(userId: string) {
+  // الأشخاص اللي المستخدم الحالي بيتابعهم
+  const following = await Follow
+    .find({ followerId: userId })
+    .select("followingId")
+    .lean();
+
+  const followingIds = following.map(
+    (item) => item.followingId
+  );
+
+  if (followingIds.length === 0) {
+    return [];
+  }
+
+  // الأشخاص اللي بيتابعوا المستخدم الحالي من ضمن اللي هو بيتابعهم
+  return Follow
+    .find({
+      followerId: { $in: followingIds },
+      followingId: userId,
+    })
+    .populate({
+      path: "followerId",
+      select: "userName profilePicturePath bio",
+    })
+    .lean();
+}
+
 
 
 

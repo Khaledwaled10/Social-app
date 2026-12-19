@@ -59,7 +59,7 @@ login = async (
       httpOnly: true,
       secure: false, // true in production with HTTPS
       sameSite: "lax",
-      maxAge: 15 * 60 * 1000,
+      maxAge: 1600 * 60 * 1000,
     });
 
     res.cookie("refresh_token", result.refreshToken, {
@@ -69,11 +69,11 @@ login = async (
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    return res.status(200).json({
-      success: true,
-      message: "Login successful",
-    });
-
+ return res.status(200).json({
+  success: true,
+  message: "Login successful",
+  user: result.user
+});
   } catch (error) {
     next(error);
   }

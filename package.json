@@ -9,6 +9,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1173.0",
     "@upstash/redis": "^1.41.0",
     "bcrypt": "^6.0.0",
+    "cookie": "^2.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "crypto": "^1.0.1",
@@ -25,6 +26,7 @@
     "node-mailjet": "^6.0.11",
     "nodemailer": "^10.5.0",
     "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.4",
     "tsyringe": "^4.10.0",
     "zod": "^4.6.7"
   },

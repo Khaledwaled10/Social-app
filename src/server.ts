@@ -4,6 +4,8 @@ import { createApp } from "./app";
 
 import http from "node:http";
 import { connectDB } from "./common/db/connection";
+import { Server } from "socket.io";
+import { initSocket } from "./common/socket/socket";
 
 async function startServer() {
     try {
@@ -15,7 +17,8 @@ async function startServer() {
 
         // Create HTTP Server
         const server = http.createServer(app);
-
+initSocket(server)
+      
         // Start Server
         server.listen(3000, () => {
             console.log("server start in port 3000");

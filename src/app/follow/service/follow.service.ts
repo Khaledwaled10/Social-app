@@ -702,7 +702,32 @@ removeFollower = async (
 
 
 
+getMutualFollowers = async (userId: string) => {
+  this.validateId(userId);
 
+  await this.getActiveUser(userId);
+
+  const relationships =
+    await this.followRepository.findMutualFollowers(userId);
+
+  return relationships
+    .filter((item) => item.followerId)
+    .map((item) => {
+      const user = item.followerId as unknown as {
+        _id: Types.ObjectId;
+        userName: string;
+        profilePicturePath?: string;
+        bio?: string;
+      };
+
+      return {
+        _id: user._id,
+        userName: user.userName,
+        profilePicturePath: user.profilePicturePath ?? null,
+        bio: user.bio ?? "",
+      };
+    });
+};
 
 
 

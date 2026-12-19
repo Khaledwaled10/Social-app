@@ -9,7 +9,9 @@ import { GraphQLBoolean, GraphQLID, GraphQLInt, GraphQLObjectType, GraphQLSchema
 import { graphQLUserType } from "./app/user/graphQl/user.type";
 import { handler } from "./graphQl";
 import notificationRouter from "./app/notification/notification.route";
+import groupRouter from "./app/group/group.route";
 
+import messageRouter from "./app/message/message.route";
 
 
 export const router=Router()
@@ -21,7 +23,7 @@ router.use("/post", postRouter);
 
 
 router.use("/comment", commentRouter);
-
+router.use("/groups", groupRouter);
 
 
 router.use("/follow", followRouter);
@@ -29,3 +31,6 @@ router.use("/follow", followRouter);
 router.use("/notification", notificationRouter);
 
 router.all("/graphql",handler);
+
+
+router.use("/message", messageRouter);

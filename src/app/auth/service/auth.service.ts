@@ -139,7 +139,7 @@ async login(loginDto: LoginDto) {
     errorUser.userNotVerified();
   }
 
-  this.userRepository.update({_id:user.id},{$addToSet:{FCMTokens:loginDto.fcmTokens}})
+//  this.userRepository.update({_id:user.id},{$addToSet:{FCMTokens:loginDto.fcmTokens}})
 
   const accessToken = jwt.sign(
     { id: user._id },
@@ -153,13 +153,20 @@ async login(loginDto: LoginDto) {
     { expiresIn: "7d" }
   );
 
-  await this.firebaseProvider.sendNotfication(loginDto.fcmTokens,'social-app','Welcome back')
+  //await this.firebaseProvider.sendNotfication(loginDto.fcmTokens,'social-app','Welcome back')
+
 
   return {
-    message: "Login successful",
-    accessToken,
-    refreshToken
-  };
+  message: "Login successful",
+  accessToken,
+  refreshToken,
+  user: {
+    _id: user._id,
+    userName: user.userName,
+    email: user.email
+  }
+};
+
 }
 
 

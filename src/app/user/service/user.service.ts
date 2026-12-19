@@ -7,13 +7,15 @@ import * as fs from "node:fs"
 import { TOKENS } from "../../../common/di/tokens";
 
 import { Types } from "mongoose";
+import { GroupRepository } from "../../group/repository/group.repository";
 
 @injectable()
 export class UserService{
  
    
 constructor(   @inject(TOKENS.UserRepository) private userRepository:UserRepository
-,@inject(TOKENS.CloudProvider) private cloudProvider:ICloudInterface
+,@inject(TOKENS.CloudProvider) private cloudProvider:ICloudInterface,
+@inject(TOKENS.GroupRepository) private groupRepository:GroupRepository
 ){
 
 }
@@ -169,6 +171,32 @@ updateProfile = async (
 
 
 
+async getMutualFollowers(userId: string) {
+  const user = await this.userRepository.findById(userId);
+
+  const followingIds = user.following;
+
+  const mutualFollowers = await this.userRepository.findOne({
+    _id: { $in: followingIds },
+    following: userId,
+  });
+
+  return mutualFollowers;
+}
+
+
+
+
+
+
+
+
 
 }
+
+
+
+
+
+
 

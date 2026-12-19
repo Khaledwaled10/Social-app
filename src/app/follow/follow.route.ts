@@ -62,6 +62,12 @@ followRouter.delete(
 );
 
 
+followRouter.get(
+  "/mutual",
+  guard,
+  followController.getMutualFollowers
+);
+
 
 
 

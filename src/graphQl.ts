@@ -54,4 +54,22 @@ const schema=new GraphQLSchema({
 
 
 
-export const handler=createHandler({schema:schema})
+export const handler=createHandler({schema:schema,
+    
+    context:(req:any)=>{
+
+        
+   const cookieHeader = req.headers.cookie ?? "";
+
+    const accessToken = cookieHeader
+      .split(";")
+      .map((item: string) => item.trim())
+      .find((item: string) => item.startsWith("access_token="))
+      ?.slice("access_token=".length);
+            
+    return{
+          auth: {
+        accessToken: accessToken ?? null,
+      }
+    }
+}})
